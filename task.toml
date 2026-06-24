@@ -1,0 +1,32 @@
+artifacts = ["/app/report.json"]
+
+[task]
+name = "dynamo/log-report"
+description = "Parse an Apache-style access log into a small JSON summary report."
+
+[metadata]
+category = "data_processing_and_etl"
+subcategory = "text_processing"
+task_objective = ["transform", "generate"]
+artifact_type = ["text_or_log_file", "generated_output_artifact"]
+expert_time_estimate_hours = 0.3
+model_tested = "GPT-5.4"
+agent_tested = "Terminus-2"
+difficulty_explanation = "An everyday log-parsing exercise: read an Apache-style access log, count total request lines, count distinct client IPs, and determine the single most-requested path. The reasoning is light, but the answer is only correct if the agent parses the combined log format properly (first whitespace field is the client IP; the request path is the second token inside the quoted request line) and breaks ties on path frequency deterministically. The challenge is producing the exact required JSON shape, not the domain."
+solution_explanation = "Read /app/access.log line by line, skipping blanks. Count one request per non-empty line for total_requests. Collect the first whitespace-delimited field of each line into a set and take its size for unique_ips. Extract the request target with a regex over the quoted request line (the token after the HTTP method) and tally counts in a Counter; top_path is the most common target. Serialize {total_requests, unique_ips, top_path} to /app/report.json."
+verification_explanation = "The verifier loads /app/report.json and asserts it is a JSON object containing exactly the three required keys with the correct computed values derived independently from the bundled access.log: total_requests == 6, unique_ips == 3, and top_path == '/index.html' (3 hits, the unambiguous maximum). Each value is checked against the ground truth recomputed from the log inside tests/, not pasted as a literal in the agent image, so doing nothing (no file) fails and a file with wrong or missing values also fails."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 10240
+gpus = 0
+allow_internet = true
+mcp_servers = []
